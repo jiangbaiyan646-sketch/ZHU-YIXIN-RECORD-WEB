@@ -7,20 +7,8 @@
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-$env:STAGE_DB_PATH = "data\stages.db"
-$env:SESSION_SECRET = "请替换为随机长字符串"
-$env:ADMIN_USERNAME = "admin"
-$env:ADMIN_PASSWORD_HASH = "请填入 PBKDF2 密码哈希"
 .venv\Scripts\python -m uvicorn app.main:app --reload
 ```
-
-生成管理员密码哈希（不要把明文密码写进代码或提交到仓库）：
-
-```powershell
-.venv\Scripts\python -c "from app.auth import hash_password; print(hash_password('替换成你的密码'))"
-```
-
-打开 `http://127.0.0.1:8000/` 查看内容首页；`/stages` 是舞台合集，`/messages` 是口袋消息合集。点击首页或页面底部的管理员入口登录。
 
 ## 猪国科举考试
 

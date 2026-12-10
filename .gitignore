@@ -9,5 +9,7 @@ data/
 build/
 dist/
 exports/
+deploy/cloudbase-run*/
 *.log
 .superpowers/
+

@@ -1,4 +1,5 @@
 import sqlite3
+import os
 from pathlib import Path
 
 from .models import StageRecord
@@ -6,12 +7,17 @@ from .message_db import init_message_db
 
 
 def get_connection(db_path: str) -> sqlite3.Connection:
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        from .cloudbase_pg import CloudBaseConnection
+        return CloudBaseConnection()
     connection = sqlite3.connect(db_path)
     connection.row_factory = sqlite3.Row
     return connection
 
 
 def init_db(db_path: str) -> None:
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        return
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     with get_connection(db_path) as connection:
         connection.execute(
@@ -136,8 +142,12 @@ def move_stage_record(db_path: str, record_id: int, direction: int) -> bool:
     target = None if index is None else index + direction
     if target is None or target < 0 or target >= len(records):
         return False
-    records[index], records[target] = records[target], records[index]
+    current = records[index]
+    other = records[target]
     with get_connection(db_path) as connection:
-        for order, record in enumerate(records, start=1):
-            connection.execute("UPDATE stage_records SET display_order=? WHERE id=?", (order, record.id))
+        connection.execute(
+            "UPDATE stage_records SET display_order=CASE WHEN id=? THEN ? WHEN id=? THEN ? END WHERE id IN (?,?)",
+            (current.id, other.display_order, other.id, current.display_order, current.id, other.id),
+        )
     return True
+

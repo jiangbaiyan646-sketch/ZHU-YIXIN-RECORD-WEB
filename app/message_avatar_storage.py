@@ -3,6 +3,7 @@ from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
 from fastapi import UploadFile
+from . import cloudbase_storage
 
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -45,13 +46,19 @@ async def save_message_avatar_upload(upload: UploadFile, root: Path, max_bytes: 
     if len(content) > max_bytes:
         raise InvalidMessageAvatar("头像图片不能超过 10MB")
     relative_path = f"{uuid4().hex}{suffix}"
-    destination = _safe_path(root, relative_path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(content)
+    if cloudbase_storage.enabled():
+        cloudbase_storage.upload_bytes("message-avatar-media/" + relative_path, content, upload.content_type or "application/octet-stream")
+    else:
+        destination = _safe_path(root, relative_path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(content)
     return StoredMessageAvatar(relative_path, upload.content_type or "application/octet-stream")
 
 
 def delete_message_avatar_file(relative_path: str, root: Path) -> None:
+    if cloudbase_storage.enabled():
+        cloudbase_storage.delete_object("message-avatar-media/" + relative_path)
+        return
     _safe_path(root, relative_path).unlink(missing_ok=True)
 
 
@@ -62,3 +69,4 @@ def message_avatar_file_path(relative_path: str, root: Path) -> Path:
 def public_message_avatar_url(relative_path: str) -> str:
     _safe_path(Path("."), relative_path)
     return "/admin/message-avatar-media/" + PurePosixPath(relative_path).as_posix()
+

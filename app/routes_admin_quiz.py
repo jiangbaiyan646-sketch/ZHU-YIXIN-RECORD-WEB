@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from .auth import require_admin
 from .config import PROJECT_ROOT
 from . import quiz_db
+from . import cloudbase_storage
 from .routes_quiz import DB_PATH
 
 
@@ -60,6 +61,9 @@ def _remove_local_media(url):
         return
     filename = url.removeprefix("/uploads/")
     if filename != Path(filename).name:
+        return
+    if cloudbase_storage.enabled():
+        cloudbase_storage.delete_object("quiz-media/" + filename)
         return
     path = MEDIA_ROOT / filename
     if path.is_file():
@@ -155,15 +159,18 @@ async def upload_media(request: Request, practice_id: str, question_id: str, pla
         raise HTTPException(422, "文件过大")
     if not content:
         raise HTTPException(422, "文件不能为空")
-    MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4()}{suffix}"
     path = MEDIA_ROOT / filename
-    path.write_bytes(content)
+    if cloudbase_storage.enabled():
+        cloudbase_storage.upload_bytes("quiz-media/" + filename, content, file.content_type or "application/octet-stream")
+    else:
+        MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
     url = f"/uploads/{filename}"
     try:
         old_url = _save(lambda: quiz_db.replace_media(DB_PATH, practice_id, question_id, placement, kind, url, altText))
     except Exception:
-        path.unlink(missing_ok=True)
+        _remove_local_media(url)
         raise
     _remove_local_media(old_url)
     return {"kind": kind, "url": url, "altText": altText}
@@ -178,3 +185,4 @@ def delete_media(request: Request, practice_id: str, question_id: str, placement
     old_url = quiz_db.remove_media(DB_PATH, practice_id, question_id, placement)
     _remove_local_media(old_url)
     return {"ok": True}
+

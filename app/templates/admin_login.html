@@ -1,3 +1,16 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>管理员登录 · 后台管理</title><link rel="stylesheet" href="{{ url_for('static', path='style.css') }}"></head>
-<body><main class="page-shell"><section class="archive-panel login-panel"><p class="eyebrow">ADMIN ACCESS</p><h1>管理员登录</h1><form method="post" action="/admin/login"><label>账号<input name="username" required autocomplete="username"></label><label>密码<input type="password" name="password" required autocomplete="current-password"></label><button class="primary-button" type="submit">登录</button></form><a href="/">返回主页</a></section></main></body></html>
+<body><main class="page-shell"><section class="archive-panel login-panel"><p class="eyebrow">ADMIN ACCESS</p><h1>管理员登录</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if cloudbase_auth %}
+  {% if code_sent %}
+    <p>验证码已发送到 {{ email }}，请在 10 分钟内输入。</p>
+    <form method="post" action="/admin/login/verify-code"><label>邮箱验证码<input name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label><button class="primary-button" type="submit">验证并登录</button></form>
+  {% else %}
+    <form method="post" action="/admin/login/send-code"><label>管理员邮箱<input type="email" name="email" required autocomplete="email"></label><button class="primary-button" type="submit">发送验证码</button></form>
+  {% endif %}
+{% else %}
+  <form method="post" action="/admin/login"><label>账号<input name="username" required autocomplete="username"></label><label>密码<input type="password" name="password" required autocomplete="current-password"></label><button class="primary-button" type="submit">登录</button></form>
+{% endif %}
+<a href="/">返回主页</a></section></main></body></html>
+

@@ -58,16 +58,6 @@ python -m venv .venv
 
 最后在网站后台把 `large-room-combined.jsonl` 作为“大房间消息 JSONL”导入。小房间文件暂不导入主站，等后续单独做小房间页面时再接入。
 
-## 环境变量示例
-
-复制 `.env.example` 为 `.env`，或在托管平台设置对应环境变量。把示例值换成你自己的密钥和密码哈希；不要提交真实密码和密钥：
-
-```text
-APP_ENV=development
-STAGE_DB_PATH=data\stages.db
-SESSION_SECRET=请替换为随机长字符串
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD_HASH=请填入 PBKDF2 密码哈希
 ```
 
 ## Excel 格式
@@ -76,30 +66,6 @@ ADMIN_PASSWORD_HASH=请填入 PBKDF2 密码哈希
 
 导入成功后会替换当前数据库中的舞台记录。建议正式导入前保留一份原始 Excel 备份。
 
-## 云服务器
-
-GitHub 仓库只保存代码、页面和网站自带的静态素材。`data/` 中的数据库与用户上传媒体、真实 `.env`、日志和打包文件不会上传。首次部署若需要显示现有舞台、消息、微博、相册和问卷内容，须把本地 `data/` 单独迁移到托管平台的持久化存储，并配置相应路径。访客以后产生的内容也必须写入持久化存储，不能依赖每次发布时重新生成的临时磁盘。
-
-本项目需要 Python 3.11 及以上版本并运行 FastAPI 服务。托管平台需要支持常驻 Python 服务；仅提供静态网页的服务无法运行网站的管理、数据库和问卷功能。
-
-将项目上传到 `/opt/zhuyi-xin-stage-collection`，创建 `.env` 并填入真实值，安装依赖并创建运行用户可写的数据目录：
-
-```bash
-cd /opt/zhuyi-xin-stage-collection
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-sudo mkdir -p data
-sudo chown -R www-data:www-data data
-```
-
-再将 `deploy/zhuyixin-stage.service` 复制到 `/etc/systemd/system/`，执行：
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now zhuyixin-stage
-```
-
-生产环境必须设置 `APP_ENV=production`、随机 `SESSION_SECRET` 和 `ADMIN_PASSWORD_HASH`；应用会在缺少生产会话密钥时拒绝启动，并自动使用 Secure 会话 Cookie。建议通过 Nginx 或云服务器反向代理配置 HTTPS，再将服务端口限制为本机访问。
 
 ## 测试
 

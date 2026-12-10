@@ -23,8 +23,8 @@
   }
 
   function classifyRelease({ extensionRatio, velocityY }) {
-    if (extensionRatio >= 1.65 || velocityY >= 1.2) return "hard";
-    if (extensionRatio >= 1.4 || velocityY >= 0.65) return "medium";
+    if (extensionRatio >= 1.4 || velocityY >= 0.8) return "hard";
+    if (extensionRatio >= 1.2 || velocityY >= 0.45) return "medium";
     return "gentle";
   }
 
@@ -163,9 +163,24 @@
   };
   const physics = { x: { position: 0, velocity: 0, target: 0 }, y: { position: 0, velocity: 0, target: 0 } };
   let lastFrameAt = performance.now();
+  let animationToken = 0;
+  const frameLoads = new Map();
 
   function imagePath(filename) {
     return `/static/pet/${filename}`;
+  }
+
+  function preloadFrame(filename) {
+    if (!frameLoads.has(filename)) {
+      const frame = new Image();
+      frame.src = imagePath(filename);
+      frameLoads.set(filename, { frame, ready: frame.decode().catch(() => null) });
+    }
+    return frameLoads.get(filename).ready;
+  }
+
+  for (const kind of ["greeting", "dizzy"]) {
+    for (const filename of buildFrameSequence(kind)) preloadFrame(filename);
   }
 
   function clearLongPress() {
@@ -203,12 +218,17 @@
     popover.hidden = true;
   }
 
-  function playAnimation(kind, onDone) {
+  async function playAnimation(kind, onDone) {
+    const token = ++animationToken;
     if (state.frameTimer !== null) window.clearInterval(state.frameTimer);
+    state.frameTimer = null;
     const frames = buildFrameSequence(kind);
+    await Promise.all(frames.map(preloadFrame));
+    if (token !== animationToken) return;
     let index = 0;
     image.src = imagePath(frames[index]);
     state.frameTimer = window.setInterval(() => {
+      if (token !== animationToken) return;
       index += 1;
       if (index >= frames.length) {
         window.clearInterval(state.frameTimer);
@@ -218,7 +238,7 @@
         return;
       }
       image.src = imagePath(frames[index]);
-    }, kind === "dizzy" ? 150 : 130);
+    }, kind === "dizzy" ? 320 : 300);
   }
 
   function triggerDizzy() {

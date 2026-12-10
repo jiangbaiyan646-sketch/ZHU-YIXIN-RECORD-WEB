@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>猪国科举考试 · 一个全是猪的网站</title>
-<link rel="stylesheet" href="{{ url_for('static', path='style.css') }}"><link rel="stylesheet" href="{{ url_for('static', path='exam.css') }}">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/exam.css">
 </head><body><main class="page-shell exam-shell"><a class="back-link" href="/">返回首页</a>
 <header class="hero"><p class="eyebrow">PIG KINGDOM EXAM</p><h1>猪国科举考试</h1><p class="intro">一题一题来，看看你有多了解小猪。</p></header>
 <section class="collection-hub exam-list" aria-label="已发布问卷">
 {% for practice in practices %}<a class="collection-card" href="/exam/{{ practice.slug }}"><span class="collection-card__eyebrow">{{ practice.questionCount }} 道题</span><strong>{{ practice.title }}</strong><span>{{ practice.description or '开始作答' }}</span></a>{% else %}<p class="archive-panel exam-empty">暂时还没有发布的考试。</p>{% endfor %}
 </section></main></body></html>
+

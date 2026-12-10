@@ -1,0 +1,13 @@
+[Unit]
+Description=Zhu Yixin Stage Collection
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/zhuyi-xin-stage-collection
+EnvironmentFile=/opt/zhuyi-xin-stage-collection/.env
+ExecStart=/opt/zhuyi-xin-stage-collection/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ practice.title }} · 问卷管理</title><link rel="stylesheet" href="/static/exam.css"><link rel="stylesheet" href="/static/admin_exams.css"></head>
+<body><main class="exam-admin-shell" data-practice-id="{{ practice.id }}">
+  <nav><a href="/admin/exams">← 问卷列表</a>　<a href="/admin/exams/attempts">答卷记录</a>　<a href="/exam/{{ practice.slug }}" target="_blank" rel="noopener">预览公开页 ↗</a></nav>
+  <h1>{{ practice.title }}</h1><p class="muted">每道题保存后会立即写入数据库；不需要另存整张问卷。</p>
+  <section class="admin-card"><h2>问卷设置与发布</h2><form id="practice-form" class="field-stack">
+    <label>名称<input name="title" required value="{{ practice.title }}"></label><label>公开链接标识<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ practice.slug }}"></label>
+    <label>简介<textarea name="description">{{ practice.description }}</textarea></label>
+    <label>首页眉题<input name="eyebrowText" required value="{{ practice.copy.eyebrowText }}"></label>
+    <label>小提示标题<input name="tipTitle" required value="{{ practice.copy.tipTitle }}"></label><label>作答小提示<textarea name="tipBody">{{ practice.copy.tipBody }}</textarea></label>
+    <label>答对提示<input name="correctFeedbackText" required value="{{ practice.copy.correctFeedbackText }}"></label><label>答错提示<input name="incorrectFeedbackText" required value="{{ practice.copy.incorrectFeedbackText }}"></label>
+    <label>状态<select name="status"><option value="draft" {% if practice.status == 'draft' %}selected{% endif %}>草稿，仅后台可见</option><option value="published" {% if practice.status == 'published' %}selected{% endif %}>已发布，公开可答</option></select></label>
+    <button type="submit">保存问卷设置</button><p id="practice-status" role="status"></p>
+  </form></section>
+  <section class="admin-card"><h2>题目（{{ practice.questions|length }}）</h2><p class="muted">单选、多选、填空均可添加。题干支持图片、音频、视频；解析可选填，并可附一张图片。</p><div id="questions-list"></div><button id="new-question" type="button">＋ 添加题目</button></section>
+  <section id="question-editor" class="admin-card" hidden><h2 id="question-heading">新增题目</h2><form id="question-form" class="field-stack">
+    <label>题型<select name="type" id="question-type"><option value="single">单选题</option><option value="multiple">多选题</option><option value="blank">填空题</option></select></label>
+    <label>题目内容<textarea name="prompt" required></textarea></label>
+    <div id="options-area"><h3>选项与正确答案</h3><div id="option-rows"></div><button id="add-option" type="button" class="secondary">＋ 添加选项</button><p class="muted">单选勾一个，多选可勾多个；错选不得分，漏选得一半分。</p></div>
+    <label id="blank-area" hidden>标准答案（完全一致）<input name="blankAnswer"></label>
+    <label>分值<input name="points" type="number" min="1" max="10000" value="10" required></label>
+    <label>答案解析（可不填，只有答错时显示）<textarea name="explanation"></textarea></label>
+    <button type="submit">保存题目</button><button id="cancel-editor" type="button" class="secondary">取消</button><p id="question-status" role="status"></p>
+  </form><div id="media-editor" hidden><h3>题目与解析媒体</h3><p class="muted">先保存题目，再上传媒体。题干最多一种媒体；解析可上传一张图片。</p><div id="media-current"></div>
+    <form id="media-form" class="field-stack"><label>媒体位置<select name="placement"><option value="prompt">题干</option><option value="explanation">答案解析</option></select></label><label>选择文件<input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/mp4,audio/wav,audio/ogg,video/mp4,video/webm" required></label><label>图片说明<input name="altText"></label><button type="submit">上传媒体</button><p id="media-status" role="status"></p></form>
+  </div></section>
+</main><script id="practice-data" type="application/json">{{ practice|tojson }}</script><script src="/static/admin_exams.js"></script></body></html>

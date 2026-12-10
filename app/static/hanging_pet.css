@@ -1,0 +1,12 @@
+.hanging-pet { position: fixed; z-index: 40; top: max(8px, env(safe-area-inset-top)); left: 8px; width: 184px; height: 360px; pointer-events: none; }
+.hanging-pet__rope { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hanging-pet__rope path { fill: none; stroke: #d69a4c; stroke-linecap: round; stroke-width: 4; }
+.hanging-pet__button { position: absolute; top: 142px; left: 0; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none; pointer-events: auto; transform-origin: 50% 14%; }
+.hanging-pet__button:active { cursor: grabbing; }
+.hanging-pet__button:focus-visible, .hanging-pet__popover button:focus-visible { outline: 3px solid #7654ce; outline-offset: 3px; }
+.hanging-pet__button img { display: block; width: 100%; height: auto; pointer-events: none; }
+.hanging-pet__popover { position: absolute; right: 0; top: 152px; width: 184px; padding: 12px; border: 1px solid #eadbd5; border-radius: 16px; background: #fffaf7; box-shadow: 0 12px 30px rgb(52 44 45 / 18%); pointer-events: auto; }
+.hanging-pet__popover p { margin: 0 0 8px; color: #8c7a7c; font-size: 13px; line-height: 1.45; }
+.hanging-pet__popover button { width: 100%; margin-top: 6px; border: 0; border-radius: 999px; padding: 8px 10px; background: #b84d57; color: #fff; cursor: pointer; font: inherit; font-size: 13px; }
+@media (max-width: 720px) { .hanging-pet { width: 138px; height: 286px; } .hanging-pet__button { top: 110px; } .hanging-pet__popover { top: 118px; width: 172px; } }
+@media (prefers-reduced-motion: reduce) { .hanging-pet__button { transition: none !important; } }

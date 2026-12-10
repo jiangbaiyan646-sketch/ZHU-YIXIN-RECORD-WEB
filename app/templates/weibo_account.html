@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ account.display_name }} · 微博档案</title><link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=weibo-navigation-11"></head>
+<body>
+  <main class="page-shell">
+    <a class="back-link" href="/weibo">← 返回微博档案</a>
+    <section class="weibo-profile" data-account-slug="{{ account.slug }}">
+      <header class="weibo-profile__header">
+        <div class="weibo-cover"{% if account.cover_path %} style="background-image:url('/weibo-media/{{ account.cover_path }}')"{% endif %}></div>
+        <div class="weibo-profile__body">
+          {% if account.avatar_path %}<img class="weibo-avatar" src="/weibo-media/{{ account.avatar_path }}" alt="{{ account.display_name }} 头像">{% endif %}
+          <div class="weibo-profile__identity">
+            <h1>{{ account.display_name }}</h1>
+            <p>{{ account.bio }}</p>
+            {% if account.profile_url %}<a href="{{ account.profile_url }}" target="_blank" rel="noopener noreferrer">前往本人微博</a>{% endif %}
+          </div>
+        </div>
+      </header>
+      <div class="weibo-browser">
+        <div class="weibo-navigation-placeholder" data-navigation-placeholder aria-hidden="true"></div>
+        <section id="weibo-navigation" class="weibo-navigation" data-weibo-navigation>
+          <button class="weibo-mobile-nav-toggle" type="button" data-mobile-nav-toggle aria-controls="weibo-navigation-panel" aria-expanded="false">导航与查找</button>
+          <button class="weibo-floating-back-to-top" type="button" data-floating-back-to-top aria-label="回到页面顶部">↑</button>
+          <div id="weibo-navigation-panel" class="weibo-navigation__panel">
+            <nav class="weibo-tabs" aria-label="微博档案浏览">
+              <button type="button" data-mode="posts">全部微博</button>
+              <button type="button" data-mode="media">图片与视频</button>
+              <button type="button" data-mode="directory">目录</button>
+              <button type="button" data-mode="search">查找</button>
+            </nav>
+            <form id="weibo-search" class="weibo-search">
+              <label class="weibo-date-field"><span class="weibo-date-hint" aria-hidden="true">年/月/日</span><input id="weibo-date" type="date" aria-label="选择日期"></label>
+              <select id="weibo-date-mode" aria-label="日期范围"><option value="before">该日期及以前</option><option value="exact">仅当天</option></select>
+              <input id="weibo-query" type="search" placeholder="搜索微博文案">
+              <button type="submit">查找</button>
+            </form>
+            <button class="weibo-back-to-top" type="button" data-back-to-top>回到顶部</button>
+          </div>
+        </section>
+        <section id="weibo-results" aria-live="polite"></section>
+      </div>
+    </section>
+  </main>
+  <script src="{{ url_for('static', path='weibo.js') }}?v=weibo-navigation-11"></script>
+</body>
+</html>

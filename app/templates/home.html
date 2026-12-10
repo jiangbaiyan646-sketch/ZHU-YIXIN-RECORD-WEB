@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一个全是猪的网站</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <main class="page-shell home-shell">
+    <header class="hero">
+      <p class="eyebrow">ZHU YIXIN WEB</p>
+      <h1>一个全是猪的网站</h1>
+      <p class="intro">记录了从2017出道到现在的小猪足迹。</p>
+    </header>
+    <section class="archive-panel collection-hub" aria-label="内容合集">
+      <a class="collection-card" href="/stages">
+        <span class="collection-card__eyebrow">STAGE ARCHIVE</span>
+        <strong>舞台合集</strong>
+        <span>按时间记录公演舞台。</span>
+      </a>
+      <a class="collection-card" href="/messages">
+        <span class="collection-card__eyebrow">POCKET MESSAGE ARCHIVE</span>
+        <strong>口袋消息合集</strong>
+        <span>浏览口袋房间的消息、图片和视频。</span>
+      </a>
+      <a class="collection-card" href="/weibo">
+        <span class="collection-card__eyebrow">WEIBO ARCHIVE</span>
+        <strong>微博合集</strong>
+        <span>浏览微博双账号的微博、图片和视频。</span>
+      </a>
+      <a class="collection-card" href="/chronicle">
+        <span class="collection-card__eyebrow">CHRONICLE</span>
+        <strong>编年史</strong>
+        <span>浏览朱怡欣重要偶像经历与历年公式照。</span>
+      </a>
+      <a class="collection-card" href="/exam">
+        <span class="collection-card__eyebrow">PIGGY KINGDOM EXAM</span>
+        <strong>猪国科举考试</strong>
+        <span>看看你能考几分？</span>
+      </a>
+    </section>
+    <footer class="site-footer">
+      <s<span>网页制作：隔壁老白</span>
+      <a href="/admin/login">管理员后台</a>
+    </footer>
+  </main>
+  {% include "partials/hanging_pet.html" %}
+</body>
+</html>

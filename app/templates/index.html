@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>朱怡欣 · 舞台合集</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=20261202-2">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <a class="back-link" href="/">← 返回首页</a>
+      <p class="eyebrow">STAGE ARCHIVE</p>
+      <h1>朱怡欣舞台合集</h1>
+      <p class="intro">按年份记录她参加过的每一个舞台。</p>
+    </header>
+    <section class="archive-panel" aria-label="舞台记录">
+      <div class="toolbar">
+        <div id="year-tabs" class="year-tabs" role="tablist" aria-label="年份"></div>
+        <label class="search-box">
+          <span class="sr-only">搜索舞台</span>
+          <input id="stage-search" type="search" placeholder="搜索日期、公演、曲目……" autocomplete="off">
+        </label>
+      </div>
+      <div id="stage-results" class="stage-results" aria-live="polite"></div>
+    </section>
+    <footer class="site-footer">
+      <span>{{ creator_name }}</span>
+      <a href="/admin/login">管理员入口</a>
+    </footer>
+  </main>
+  <dialog id="stage-player-dialog" class="stage-player-dialog" aria-labelledby="stage-player-title">
+    <section class="stage-player-dialog__panel">
+      <header class="stage-player-dialog__header">
+        <h2 id="stage-player-title"></h2>
+        <button id="stage-player-close" type="button" aria-label="关闭播放器">×</button>
+      </header>
+      <div class="stage-player-dialog__toolbar">
+        <a id="stage-player-open" href="https://www.bilibili.com" target="_blank" rel="noopener noreferrer">在哔哩哔哩打开 ↗</a>
+      </div>
+      <div class="stage-player-body">
+        <div class="stage-player-frame-wrap">
+          <iframe id="stage-player-frame" title="哔哩哔哩舞台视频播放器" allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <aside class="stage-player-sidebar" aria-label="舞台视频选集">
+          <label class="stage-player-year-filter" for="stage-player-year-select">年份
+            <select id="stage-player-year-select" aria-label="选择选集年份"></select>
+          </label>
+          <nav id="stage-player-playlist" class="stage-player-playlist" aria-label="舞台选集"></nav>
+        </aside>
+      </div>
+      <p class="stage-player-dialog__hint">弹幕和清晰度可在 B 站播放器内调整。手机上无法播放时，可点击“在哔哩哔哩打开”。</p>
+    </section>
+  </dialog>
+  <script src="{{ url_for('static', path='stage-player.js') }}?v=20261202-2"></script>
+  <script src="{{ url_for('static', path='app.js') }}?v=20261202-2"></script>
+</body>
+</html>

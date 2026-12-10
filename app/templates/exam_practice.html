@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ practice.title }} · 猪国科举考试</title>
+<link rel="stylesheet" href="{{ url_for('static', path='style.css') }}"><link rel="stylesheet" href="{{ url_for('static', path='exam.css') }}">
+</head><body><main class="page-shell exam-shell"><a class="back-link" href="/exam">返回考试列表</a>
+<div id="exam-app" data-slug="{{ practice.slug }}"><section class="archive-panel exam-card"><h1>{{ practice.title }}</h1><p>正在准备题目……</p></section></div>
+<footer class="site-footer">答题完成时会保存匿名编号、成绩、公开 IP 和粗略地区，仅管理员可查看这些记录。</footer>
+</main><script src="{{ url_for('static', path='exam.js') }}?v=20261202-1" defer></script></body></html>

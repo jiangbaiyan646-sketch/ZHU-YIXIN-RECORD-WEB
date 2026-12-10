@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>朱怡欣 · 口袋消息合集</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='messages.css') }}">
+</head>
+<body>
+  <main class="page-shell message-shell">
+    <header class="message-header">
+      <a class="back-link" href="/">← 返回首页</a>
+      <p class="eyebrow">POCKET MESSAGE ARCHIVE</p>
+      <h1>口袋消息合集</h1>
+      <p class="intro">{{ room_name }} · Channel ID: {{ room_id }}</p>
+    </header>
+    <section class="archive-panel message-archive" aria-label="口袋消息">
+      <div class="message-sidebar-slot">
+      <aside class="message-sidebar" data-message-sidebar aria-label="消息筛选">
+        <div class="message-filter-title"><span aria-hidden="true"></span><strong>日期筛选</strong></div>
+        <button class="message-show-all" id="message-show-all" type="button"><span aria-hidden="true"></span> 全部消息</button>
+        <form class="message-filter-card" id="message-filter-form">
+          <div class="message-date-grid">
+            <label class="message-date-card"><span>开始日期</span><input id="message-start-date" type="date" aria-label="开始日期"></label>
+            <label class="message-date-card"><span>结束日期</span><input id="message-end-date" type="date" aria-label="结束日期"></label>
+          </div>
+          <label class="message-filter-field">搜索消息<input id="message-query" type="search" placeholder="输入文字模糊搜索"></label>
+          <label class="message-filter-field">排序<select id="message-order"><option value="desc">最新在前</option><option value="asc">最早在前</option></select></label>
+          <div class="message-filter-actions">
+            <button id="message-clear-date" type="button">清除</button>
+            <button class="message-apply-filter" id="message-apply-filter" type="submit">确认筛选</button>
+          </div>
+        </form>
+        <p class="message-filter-hint">选择日期或输入关键词后，点击确认筛选。（可模糊查找）</p>
+      </aside>
+      <div class="message-sidebar-placeholder" data-message-sidebar-placeholder aria-hidden="true"></div>
+      </div>
+      <div class="message-main">
+        <nav class="message-modes" aria-label="浏览模式">
+          <button class="message-mode active" data-mode="messages" type="button">消息</button>
+          <button class="message-mode" data-mode="media" type="button">图片/视频</button>
+        </nav>
+        <p class="message-load-status" id="message-load-status" aria-live="polite">正在读取最新消息…</p>
+        <div id="message-results" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+  <script src="{{ url_for('static', path='messages.js') }}"></script>
+</body>
+</html>

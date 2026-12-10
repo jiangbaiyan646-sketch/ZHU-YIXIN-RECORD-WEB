@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>管理员后台</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <p class="eyebrow">STAGE ARCHIVE / ADMIN</p>
+      <h1>舞台记录管理</h1>
+      <form method="post" action="/admin/logout"><button type="submit">退出登录</button></form>
+    </header>
+    <section class="archive-panel admin-panel">
+      <p><a href="/admin/weibo">微博档案管理</a></p>
+      <p><a href="/admin/chronicle">编年史管理</a></p>
+      <p><a href="/admin/message-avatars">口袋消息头像管理</a></p>
+      <p><a href="/admin/exams">猪国科举考试 · 问卷管理</a></p>
+      <p><a href="/admin/exams/attempts">猪国科举考试 · 答卷记录（含 IP）</a></p>
+      <h2>导入 Excel</h2>
+      <p>支持 .xls 和 .xlsx。导入成功后会替换当前舞台记录。</p>
+      <p>每条舞台填写对应的 B 站视频链接；分 P 链接可带 ?p=2，未填写时默认第 1 P。</p>
+      <form id="import-form" method="post" action="/admin/import" enctype="multipart/form-data">
+        <input type="file" name="file" accept=".xls,.xlsx" required>
+        <button class="primary-button" type="submit">上传并导入</button>
+      </form>
+      <div id="import-report" class="import-report" aria-live="polite"></div>
+      <h2>导入大房间消息 JSONL</h2>
+      <p>支持完整的大房间消息记录，导入成功后会替换当前大房间消息归档。</p>
+      <form id="message-import-form" method="post" action="/admin/message-import" enctype="multipart/form-data">
+        <input type="file" name="file" accept=".jsonl" required>
+        <button class="primary-button" type="submit">上传消息文件</button>
+      </form>
+      <div id="message-import-report" class="import-report" aria-live="polite"></div>
+      <h2>新增舞台</h2>
+      <form id="add-stage-form" class="admin-form">
+        <input name="date" placeholder="日期 YYYYMMDD" inputmode="numeric" required>
+        <input name="team" placeholder="队伍" required>
+        <input name="show_name" placeholder="公演名称" required>
+        <input name="song_name" placeholder="曲目名称（可留空）">
+        <input name="notes" placeholder="备注">
+        <input name="primary_url" placeholder="主链接（B 站分 P 可用 ?p=2）">
+        <button class="primary-button" type="submit">新增舞台</button>
+      </form>
+      <div class="admin-toolbar">
+        <div id="admin-year-tabs" class="year-tabs" role="tablist" aria-label="管理年份"></div>
+        <label class="search-box">
+          <span class="sr-only">搜索舞台记录</span>
+          <input id="admin-search" type="search" placeholder="搜索日期、公演、曲目……" autocomplete="off">
+        </label>
+      </div>
+      <div id="admin-records"></div>
+    </section>
+  </main>
+  <script src="{{ url_for('static', path='admin.js') }}?v=20261123-bilibili-1"></script>
+</body>
+</html>

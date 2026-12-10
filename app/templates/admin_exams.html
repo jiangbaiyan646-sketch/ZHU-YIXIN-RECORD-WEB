@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>问卷管理</title><link rel="stylesheet" href="/static/exam.css"><link rel="stylesheet" href="/static/admin_exams.css"></head>
+<body><main class="exam-admin-shell">
+  <nav><a href="/admin">← 管理后台</a>　<a href="/admin/exams/attempts">查看答卷记录</a></nav>
+  <h1>猪国科举考试 · 问卷管理</h1>
+  <p class="muted">问卷和题目分别保存。设为“已发布”后，访客可通过公开链接答题。</p>
+  <section class="admin-card"><h2>已有问卷</h2>
+    {% if practices %}<div class="exam-list">{% for p in practices %}<a class="exam-row" href="/admin/exams/{{ p.id }}"><strong>{{ p.title }}</strong><span>{{ p.questionCount }} 道题 · {{ '已发布' if p.status == 'published' else '草稿' }}</span><small>/exam/{{ p.slug }}</small></a>{% endfor %}</div>{% else %}<p>还没有问卷。</p>{% endif %}
+  </section>
+  <section class="admin-card"><h2>新增问卷</h2><form id="create-exam" class="field-stack"><label>问卷名称<input name="title" required placeholder="例如：猪国科举考试"></label><label>公开链接标识<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="例如：pig-exam"></label><button type="submit">创建草稿</button></form><p id="create-status" role="status"></p></section>
+</main><script src="/static/admin_exams.js"></script></body></html>

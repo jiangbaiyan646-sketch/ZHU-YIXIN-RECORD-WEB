@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>答卷记录</title><link rel="stylesheet" href="/static/exam.css"><link rel="stylesheet" href="/static/admin_exams.css"></head>
+<body><main class="exam-admin-shell"><nav><a href="/admin">← 管理后台</a>　<a href="/admin/exams">问卷管理</a></nav><h1>答卷记录</h1><p class="muted">仅记录完成并看到成绩的答卷。编号是匿名编号；IP 和地区仅在管理员登录后可见。</p>
+  {% if not attempts %}<section class="admin-card"><p>还没有已完成的答卷。</p></section>{% endif %}
+  {% for a in attempts %}<details class="admin-card attempt-card"><summary><strong>匿名 {{ a.publicCode }}</strong> · {{ a.title }} · {{ a.score }}/{{ a.maxScore }} 分 · 答对 {{ a.correctCount }}/{{ a.questionCount }} 题 <span class="muted">{{ a.completedAt }}</span></summary>
+    <div class="attempt-meta"><p>开始作答：{{ a.startedAt }}　完成：{{ a.completedAt }}　用时：{{ a.durationSeconds }} 秒</p><p>答对 {{ a.correctCount }} 题，部分得分 {{ a.partialCount }} 题，答错 {{ a.incorrectCount }} 题</p><p>公开 IP：{{ a.ipAddress or '未取得' }}　地区：{{ a.country }} {{ a.region }} {{ a.city }}</p></div>
+    <h3>逐题记录</h3>{% for answer in a.answers %}<div class="answer-row"><h4>第 {{ answer.position }} 题 · {{ answer.prompt }} <span>{{ answer.earnedPoints }}/{{ answer.possiblePoints }} 分</span></h4>
+      {% if answer.options %}<ul>{% for option in answer.options %}<li>{{ option.text }}{% if option.id in answer.correctAnswer %} <b>（正确答案）</b>{% endif %}{% if answer.submittedAnswer is string and answer.submittedAnswer == option.id or answer.submittedAnswer is sequence and answer.submittedAnswer is not string and option.id in answer.submittedAnswer %} <em>（已选择）</em>{% endif %}</li>{% endfor %}</ul>{% else %}<p>作答：{{ answer.submittedAnswer }}</p><p>正确答案：{{ answer.correctAnswer }}</p>{% endif %}
+      {% if answer.explanation %}<p>解析：{{ answer.explanation }}</p>{% endif %}{% if answer.explanationMedia %}<img class="attempt-image" src="{{ answer.explanationMedia.url }}" alt="{{ answer.explanationMedia.altText or '解析图片' }}">{% endif %}
+    </div>{% endfor %}
+  </details>{% endfor %}
+  <nav>{% if page > 1 %}<a href="/admin/exams/attempts?page={{ page - 1 }}">← 上一页</a>{% endif %}{% if has_next %}　<a href="/admin/exams/attempts?page={{ page + 1 }}">下一页 →</a>{% endif %}</nav>
+</main></body></html>

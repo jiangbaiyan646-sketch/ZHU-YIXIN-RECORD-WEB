@@ -2,7 +2,8 @@ import os
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from . import cloudbase_storage
 from fastapi.templating import Jinja2Templates
 
 from .auth import require_admin
@@ -119,6 +120,11 @@ def remove_avatar_rule(request: Request, rule_id: int):
 
 @router.get("/message-avatar-media/{relative_path:path}")
 def public_avatar_media(relative_path: str):
+    if cloudbase_storage.enabled():
+        try:
+            return RedirectResponse(cloudbase_storage.object_url("message-avatar-media/" + relative_path), status_code=302)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail="头像图片不存在") from exc
     try:
         path = message_avatar_file_path(relative_path, _media_root())
     except InvalidMessageAvatar as exc:
@@ -126,3 +132,4 @@ def public_avatar_media(relative_path: str):
     if not path.is_file():
         raise HTTPException(status_code=404, detail="头像图片不存在")
     return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
+

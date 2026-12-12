@@ -28,8 +28,8 @@ assert.deepEqual(pet.buildFrameSequence("dizzy"), [
 ]);
 
 assert.equal(pet.classifyRelease({ extensionRatio: 1.18, velocityY: 0.1 }), "gentle");
-assert.equal(pet.classifyRelease({ extensionRatio: 1.48, velocityY: 0.2 }), "medium");
-assert.equal(pet.classifyRelease({ extensionRatio: 1.72, velocityY: 0.2 }), "hard");
+assert.equal(pet.classifyRelease({ extensionRatio: 1.28, velocityY: 0.2 }), "medium");
+assert.equal(pet.classifyRelease({ extensionRatio: 1.48, velocityY: 0.2 }), "hard", "one deliberate downward pull causes dizziness");
 
 assert.equal(pet.shouldDizzy([{ kind: "hard", at: 1000 }], 1001), true, "one hard pull causes dizziness");
 assert.equal(pet.shouldDizzy([

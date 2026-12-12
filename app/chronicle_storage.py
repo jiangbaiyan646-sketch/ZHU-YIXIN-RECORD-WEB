@@ -3,6 +3,7 @@ from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
 from fastapi import UploadFile
+from . import cloudbase_storage
 
 
 class InvalidChronicleImage(ValueError):
@@ -38,11 +39,18 @@ async def save_chronicle_upload(upload: UploadFile, album_id: int, root: Path, m
     if len(content) > max_bytes:
         raise InvalidChronicleImage("单张图片不能超过 20MB")
     relative_path = f"{album_id}/{uuid4().hex}{suffix}"
-    destination = _safe_path(root, relative_path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(content)
+    if cloudbase_storage.enabled():
+        cloudbase_storage.upload_bytes("chronicle-media/" + relative_path, content, upload.content_type or "application/octet-stream")
+    else:
+        destination = _safe_path(root, relative_path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(content)
     return StoredChronicleImage(relative_path, upload.content_type)
 
 
 def delete_chronicle_image(relative_path: str, root: Path) -> None:
+    if cloudbase_storage.enabled():
+        cloudbase_storage.delete_object("chronicle-media/" + relative_path)
+        return
     _safe_path(root, relative_path).unlink(missing_ok=True)
+

@@ -1,6 +1,7 @@
 import os
 import re
 import tempfile
+import time
 from datetime import datetime
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -8,7 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from .auth import require_admin, verify_admin
+from .auth import require_admin, verify_admin, cloudbase_auth_enabled, cloudbase_auth_request
 from .config import DEFAULT_DB_PATH
 from .db import create_stage_record, delete_stage_record, get_stage_record, insert_stage_record_before, move_stage_record, next_display_order, update_stage_record
 from .importer import import_workbook, is_safe_url
@@ -49,14 +50,69 @@ def _record_from_payload(payload: StagePayload, order: int = 0) -> StageRecord:
 
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    return templates.TemplateResponse(request=request, name="admin_login.html", context={"error": None})
+    return templates.TemplateResponse(request=request, name="admin_login.html", context={"error": None, "cloudbase_auth": cloudbase_auth_enabled(), "code_sent": False})
 
 
 @router.post("/login")
 def login(request: Request, username: str = Form(...), password: str = Form(...)):
+    if cloudbase_auth_enabled():
+        raise HTTPException(status_code=404, detail="请使用邮箱验证码登录")
     if not verify_admin(username, password):
         raise HTTPException(status_code=401, detail="账号或密码错误")
     request.session["is_admin"] = True
+    return RedirectResponse("/admin", status_code=303)
+
+
+@router.post("/login/send-code", response_class=HTMLResponse)
+def send_admin_code(request: Request, email: str = Form(...)):
+    allowed_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    if not cloudbase_auth_enabled() or not allowed_email:
+        raise HTTPException(status_code=503, detail="管理员邮箱尚未配置")
+    if email.strip().lower() != allowed_email:
+        raise HTTPException(status_code=403, detail="该邮箱没有后台权限")
+    data = cloudbase_auth_request("/auth/v1/verification", {"target": "ANY", "email": allowed_email})
+    verification_id = data.get("verification_id")
+    if not verification_id:
+        raise HTTPException(status_code=502, detail="发送验证码失败")
+    request.session["admin_verification_id"] = verification_id
+    request.session["admin_verification_email"] = allowed_email
+    request.session["admin_verification_is_user"] = data.get("is_user")
+    return templates.TemplateResponse(request=request, name="admin_login.html", context={"error": None, "cloudbase_auth": True, "code_sent": True, "email": allowed_email})
+
+
+@router.post("/login/verify-code")
+def verify_admin_code(request: Request, code: str = Form(...)):
+    verification_id = request.session.get("admin_verification_id")
+    email = request.session.get("admin_verification_email")
+    allowed_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    if not cloudbase_auth_enabled() or not verification_id or not email or email != allowed_email:
+        raise HTTPException(status_code=401, detail="请先发送验证码")
+    verified = cloudbase_auth_request(
+        "/auth/v1/verification/verify",
+        {"verification_id": verification_id, "verification_code": code.strip()},
+    )
+    token = verified.get("verification_token")
+    if not token:
+        raise HTTPException(status_code=401, detail="验证码无效")
+    if request.session.get("admin_verification_is_user") is False:
+        login_data = cloudbase_auth_request("/auth/v1/signup", {"email": email, "verification_token": token})
+    else:
+        try:
+            login_data = cloudbase_auth_request("/auth/v1/signin", {"verification_token": token})
+        except HTTPException:
+            if request.session.get("admin_verification_is_user") is True:
+                raise
+            login_data = cloudbase_auth_request("/auth/v1/signup", {"email": email, "verification_token": token})
+    access_token = login_data.get("access_token")
+    if not access_token:
+        raise HTTPException(status_code=502, detail="登录失败")
+    profile = cloudbase_auth_request("/auth/v1/user/me", access_token=access_token)
+    if profile.get("email", "").lower() != allowed_email:
+        raise HTTPException(status_code=403, detail="该账号没有后台权限")
+    request.session.clear()
+    request.session["cloudbase_admin_email"] = allowed_email
+    request.session["cloudbase_admin_sub"] = profile.get("sub") or login_data.get("sub")
+    request.session["cloudbase_admin_expires"] = time.time() + min(int(login_data.get("expires_in", 7200)), 7200)
     return RedirectResponse("/admin", status_code=303)
 
 
@@ -165,3 +221,4 @@ def move_stage(request: Request, record_id: int, direction: int):
 
 
 router.include_router(message_avatar_router)
+

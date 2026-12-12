@@ -1,10 +1,14 @@
 import sqlite3
+import os
 from pathlib import Path
 
 from .message_models import MediaMessageItem, MediaPage, MediaRecord, MessageArchive, MessageMergeReport, MessagePage, MessageRecord
 
 
 def _get_connection(db_path: str) -> sqlite3.Connection:
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        from .cloudbase_pg import CloudBaseConnection
+        return CloudBaseConnection()
     connection = sqlite3.connect(db_path)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
@@ -12,6 +16,8 @@ def _get_connection(db_path: str) -> sqlite3.Connection:
 
 
 def init_message_db(db_path: str) -> None:
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        return
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     with _get_connection(db_path) as connection:
         connection.executescript(
@@ -439,3 +445,4 @@ def query_media_page(
         for row in rows
     ]
     return MediaPage(items, total, page, page_size, page * page_size < total)
+

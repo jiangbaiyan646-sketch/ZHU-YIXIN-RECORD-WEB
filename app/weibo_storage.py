@@ -4,6 +4,7 @@ import re
 from uuid import uuid4
 
 from fastapi import UploadFile
+from . import cloudbase_storage
 
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -53,13 +54,19 @@ async def save_weibo_upload(upload: UploadFile, account_slug: str, post_id: int,
         raise InvalidWeiboMedia("单个媒体文件不能超过 50MB")
     folder = "profile" if post_id == 0 else str(post_id)
     relative_path = PurePosixPath(account_slug) / folder / f"{uuid4().hex}{suffix}"
-    destination = _safe_path(root, relative_path.as_posix())
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(content)
+    if cloudbase_storage.enabled():
+        cloudbase_storage.upload_bytes("weibo-media/" + relative_path.as_posix(), content, upload.content_type or "application/octet-stream")
+    else:
+        destination = _safe_path(root, relative_path.as_posix())
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(content)
     return StoredWeiboMedia(kind=kind, relative_path=relative_path.as_posix(), mime_type=upload.content_type or "application/octet-stream")
 
 
 def delete_weibo_media(relative_path: str, root: Path) -> None:
+    if cloudbase_storage.enabled():
+        cloudbase_storage.delete_object("weibo-media/" + relative_path)
+        return
     path = _safe_path(root, relative_path)
     path.unlink(missing_ok=True)
 
@@ -67,3 +74,4 @@ def delete_weibo_media(relative_path: str, root: Path) -> None:
 def public_weibo_media_url(relative_path: str) -> str:
     _safe_path(Path("."), relative_path)
     return "/weibo-media/" + PurePosixPath(relative_path).as_posix()
+

@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import re
 import sqlite3
+import os
 from uuid import uuid4
 
 
@@ -19,8 +20,12 @@ DEFAULT_COPY = {
 
 @contextmanager
 def quiz_connection(path):
-    connection = sqlite3.connect(str(path), timeout=15)
-    connection.row_factory = sqlite3.Row
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        from .cloudbase_pg import CloudBaseConnection
+        connection = CloudBaseConnection()
+    else:
+        connection = sqlite3.connect(str(path), timeout=15)
+        connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     try:
         with connection:
@@ -30,6 +35,8 @@ def quiz_connection(path):
 
 
 def init_quiz_db(path):
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        return
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with quiz_connection(path) as db:
         db.executescript("""
@@ -283,6 +290,11 @@ def _attempt_summary(row):
 
 
 def save_attempt(path, attempt):
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        from .cloudbase_pg import CloudBaseRow
+        with quiz_connection(path) as db:
+            saved = db.call_rpc("app_save_practice_attempt", {"payload": attempt})
+            return _attempt_summary(CloudBaseRow(saved))
     with quiz_connection(path) as db:
         existing = db.execute("SELECT * FROM practice_attempts WHERE attempt_nonce=?", (attempt["nonce"],)).fetchone()
         if existing:
@@ -347,3 +359,4 @@ def get_attempt(path, attempt_id):
             "isPartial": bool(answer["is_partial"]), "explanation": answer["explanation_snapshot"],
             "explanationMedia": json.loads(answer["explanation_media_snapshot_json"]) if answer["explanation_media_snapshot_json"] else None}
             for answer in answers]}
+

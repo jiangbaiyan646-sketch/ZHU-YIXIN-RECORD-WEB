@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ account.display_name }} · 微博档案</title><link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=weibo-navigation-11"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ account.display_name }} · 微博档案</title><link rel="stylesheet" href="/static/style.css?v=weibo-navigation-11"></head>
 <body>
   <main class="page-shell">
     <a class="back-link" href="/weibo">← 返回微博档案</a>
@@ -40,6 +40,7 @@
       </div>
     </section>
   </main>
-  <script src="{{ url_for('static', path='weibo.js') }}?v=weibo-navigation-11"></script>
+  <script src="/static/weibo.js?v=weibo-navigation-11"></script>
 </body>
 </html>
+

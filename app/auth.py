@@ -3,6 +3,10 @@ import hashlib
 import hmac
 import os
 import secrets
+import json
+import time
+import urllib.error
+import urllib.request
 
 from fastapi import HTTPException
 from starlette.requests import Request
@@ -34,5 +38,45 @@ def verify_admin(username: str, password: str) -> bool:
 
 
 def require_admin(request: Request) -> None:
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+        if (
+            email
+            and request.session.get("cloudbase_admin_email") == email
+            and request.session.get("cloudbase_admin_sub")
+            and float(request.session.get("cloudbase_admin_expires", 0)) > time.time()
+        ):
+            return
+        raise HTTPException(status_code=401, detail="需要管理员登录")
     if not request.session.get("is_admin"):
         raise HTTPException(status_code=401, detail="需要管理员登录")
+
+
+def cloudbase_auth_enabled() -> bool:
+    return bool(os.getenv("CLOUDBASE_ENV_ID"))
+
+
+def cloudbase_auth_request(path: str, body: dict | None = None, access_token: str | None = None) -> dict:
+    env_id = os.getenv("CLOUDBASE_ENV_ID", "")
+    if not env_id or not path.startswith("/auth/v1/"):
+        raise RuntimeError("CloudBase 身份认证配置不完整")
+    headers = {"Content-Type": "application/json"}
+    if access_token:
+        headers["Authorization"] = "Bearer " + access_token
+    request = urllib.request.Request(
+        f"https://{env_id}.api.tcloudbasegateway.com{path}",
+        data=json.dumps(body).encode("utf-8") if body is not None else None,
+        headers=headers,
+        method="POST" if body is not None else "GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=401, detail="验证码无效或已过期，请重试") from exc
+    except urllib.error.URLError as exc:
+        raise HTTPException(status_code=503, detail="暂时无法连接身份认证服务") from exc
+    if not isinstance(result, dict):
+        raise HTTPException(status_code=502, detail="身份认证服务响应异常")
+    return result
+

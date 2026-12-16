@@ -75,4 +75,4 @@ def test_weibo_account_page_has_responsive_navigation_hooks(client):
     assert 'id="weibo-navigation"' in page
     assert "data-mobile-nav-toggle" in page
     assert "data-floating-back-to-top" in page
-    assert "style.css?v=weibo-date-14" in page
+    assert "style.css?v=weibo-live-1" in page

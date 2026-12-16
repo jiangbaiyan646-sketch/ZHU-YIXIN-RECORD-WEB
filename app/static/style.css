@@ -280,3 +280,24 @@ h1 { margin: 0; font-family: Georgia, "Microsoft YaHei", serif; font-size: clamp
   .stage-player-playlist { max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 12px; }
   .stage-player-dialog__hint { padding: 8px 14px 12px; }
 }
+
+/* Paired Weibo photos */
+.live-picker { width:min(430px,92vw); box-sizing:border-box; border:1px solid #eadad4; border-radius:20px; padding:26px; background:#fffaf8; color:var(--ink); }
+.live-picker::backdrop { background:rgb(36 25 27 / 55%); }
+.live-picker form, .live-picker label { display:grid; gap:14px; min-width:0; }
+.live-picker label { gap:6px; font-weight:600; }
+.live-picker h2 { margin:0; }
+.live-picker input { width:100%; box-sizing:border-box; }
+.live-picker small { line-height:1.6; color:#79635f; }
+.live-picker [role=alert] { color:#a13746; }
+.live-picker form > div { display:flex; justify-content:flex-end; gap:10px; }
+.live-picker button[type=button], .live-add { border:1px solid #e2c9c3; border-radius:24px; background:white; color:#a13746; padding:9px 16px; cursor:pointer; }
+.weibo-media-grid__item, .weibo-admin-media-card, .weibo-media-preview__item { position:relative; }
+.live-badge, .live-toggle, .live-status { position:absolute; top:8px; left:8px; z-index:1; background:rgb(29 25 25 / 76%); color:white; font:600 12px/1.35 system-ui,sans-serif; padding:4px 8px; border:0; border-radius:20px; pointer-events:none; }
+.live-stage { position:relative; width:fit-content; max-width:100%; margin:auto; }
+.live-stage img { user-select:none; -webkit-touch-callout:none; }
+.live-stage video { position:absolute; inset:0; height:100%; width:100%; background:#151313; }
+.live-toggle { cursor:pointer; pointer-events:auto; padding:10px 14px; font-size:14px; }
+.live-status { top:auto; bottom:14%; }
+.live-status:empty { display:none; }
+.weibo-media-modal__close { z-index:2; }

@@ -13,7 +13,7 @@ from .config import DEFAULT_DB_PATH, WEIBO_MEDIA_MAX_BYTES, WEIBO_MEDIA_ROOT
 from .weibo_db import append_weibo_media, create_weibo_media, create_weibo_post, get_weibo_account, get_weibo_post, list_weibo_accounts
 from .weibo_db import delete_weibo_media_item, delete_weibo_post, list_weibo_post_media, list_weibo_posts, set_weibo_media_order, update_weibo_account, update_weibo_post
 from .weibo_models import WeiboAccount, WeiboMedia, WeiboPost
-from .weibo_storage import InvalidWeiboMedia, delete_weibo_media, save_weibo_upload
+from .weibo_storage import InvalidWeiboMedia, live_fields, pair_uploads, delete_weibo_media, save_weibo_upload
 from .importer import is_safe_url
 
 
@@ -56,7 +56,9 @@ def create_account(request: Request, slug: str = Form(""), display_name: str = F
 
 
 @router.post("/posts", status_code=201)
-async def create_post(request: Request, account_slug: str = Form(...), posted_at: str = Form(...), text_content: str = Form(""), media: list[UploadFile] = File(default=[])):
+async def create_post(request: Request, account_slug: str = Form(...), posted_at: str = Form(...), text_content: str = Form(""), media: list[UploadFile] = File(default=[]),
+                      live_index: list[int] = Form(default=[]), live_video: list[UploadFile] = File(default=[]),
+                      live_thumb: list[UploadFile] = File(default=[])):
     require_admin(request)
     if get_weibo_account(_db_path(), account_slug) is None:
         raise HTTPException(status_code=422, detail="微博账号不存在")
@@ -64,15 +66,25 @@ async def create_post(request: Request, account_slug: str = Form(...), posted_at
         normalized_time = datetime.fromisoformat(posted_at).replace(microsecond=0).isoformat()
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="发布时间格式无效") from exc
-    post_id = create_weibo_post(_db_path(), WeiboPost(None, account_slug, normalized_time, text_content.strip()))
-    saved_media = []
     try:
-        for sort_order, upload in enumerate(media):
-            stored = await save_weibo_upload(upload, account_slug, post_id, _media_root(), WEIBO_MEDIA_MAX_BYTES)
-            media_id = create_weibo_media(_db_path(), WeiboMedia(None, post_id, stored.kind, stored.relative_path, stored.mime_type, sort_order))
-            saved_media.append({"id": media_id, "kind": stored.kind, "relative_path": stored.relative_path})
+        pairs = pair_uploads(media, live_index, live_video, live_thumb)
     except InvalidWeiboMedia as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    post_id = create_weibo_post(_db_path(), WeiboPost(None, account_slug, normalized_time, text_content.strip()))
+    saved_media = []
+    paths = []
+    try:
+        for sort_order, upload in enumerate(media):
+            stored = await save_weibo_upload(upload, account_slug, post_id, _media_root(), WEIBO_MEDIA_MAX_BYTES, live=pairs.get(sort_order))
+            paths.append(stored.relative_path)
+            media_id = create_weibo_media(_db_path(), WeiboMedia(None, post_id, stored.kind, stored.relative_path, stored.mime_type, sort_order))
+            saved_media.append({"id": media_id, "kind": stored.kind, "relative_path": stored.relative_path, **live_fields(stored.relative_path)})
+    except Exception as exc:
+        delete_weibo_post(_db_path(), post_id)
+        for path in paths:
+            delete_weibo_media(path, _media_root())
+        detail = str(exc) if isinstance(exc, InvalidWeiboMedia) else "媒体上传失败，请检查文件后重试"
+        raise HTTPException(status_code=422 if isinstance(exc, InvalidWeiboMedia) else 500, detail=detail) from exc
     return {"id": post_id, "account_slug": account_slug, "posted_at": normalized_time, "text_content": text_content.strip(), "media": saved_media}
 
 
@@ -83,7 +95,7 @@ def _post_payload(post: WeiboPost, media_by_post: dict[int, list[WeiboMedia]]) -
         "posted_at": post.posted_at,
         "text_content": post.text_content,
         "media": [
-            {"id": item.id, "kind": item.kind, "relative_path": item.relative_path, "mime_type": item.mime_type, "sort_order": item.sort_order}
+            {"id": item.id, "kind": item.kind, "relative_path": item.relative_path, "mime_type": item.mime_type, "sort_order": item.sort_order, **live_fields(item.relative_path)}
             for item in media_by_post.get(post.id or 0, [])
         ],
     }
@@ -103,15 +115,18 @@ def find_posts(request: Request, account_slug: str, before_date: str | None = No
 
 
 @router.post("/posts/{post_id}/media", status_code=201)
-async def append_post_media(request: Request, post_id: int, media: list[UploadFile] = File(default=[])):
+async def append_post_media(request: Request, post_id: int, media: list[UploadFile] = File(default=[]),
+                      live_index: list[int] = Form(default=[]), live_video: list[UploadFile] = File(default=[]),
+                      live_thumb: list[UploadFile] = File(default=[])):
     require_admin(request)
     post = get_weibo_post(_db_path(), post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="微博不存在")
     saved: list[WeiboMedia] = []
     try:
-        for upload in media:
-            stored = await save_weibo_upload(upload, post.account_slug, post_id, _media_root(), WEIBO_MEDIA_MAX_BYTES)
+        pairs = pair_uploads(media, live_index, live_video, live_thumb)
+        for index, upload in enumerate(media):
+            stored = await save_weibo_upload(upload, post.account_slug, post_id, _media_root(), WEIBO_MEDIA_MAX_BYTES, live=pairs.get(index))
             saved.append(WeiboMedia(None, post_id, stored.kind, stored.relative_path, stored.mime_type, 0))
         appended_ids = append_weibo_media(_db_path(), post_id, saved)
         if len(appended_ids) != len(saved):

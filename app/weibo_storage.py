@@ -42,28 +42,81 @@ def _safe_path(root: Path, relative_path: str) -> Path:
     return candidate
 
 
-async def save_weibo_upload(upload: UploadFile, account_slug: str, post_id: int, root: Path, max_bytes: int = 50 * 1024 * 1024) -> StoredWeiboMedia:
+def live_paths(path: str):
+    # Only server-generated LIVE covers have siblings. Legacy UUID paths are unchanged.
+    stem = PurePosixPath(path).stem
+    match = re.fullmatch(r"live-[0-9a-f]{32}-(mp4|webm|mov)", stem)
+    if match:
+        base = str(PurePosixPath(path).with_suffix(""))
+        return base + "." + match[1], base + ".thumb.jpg"
+
+
+def live_fields(path: str):
+    pair = live_paths(path)
+    if not pair:
+        return {}
+    return {"live_url": public_weibo_media_url(pair[0]), "thumbnail": public_weibo_media_url(pair[1])}
+
+
+def pair_uploads(media, indexes, clips, thumbs):
+    if not (len(indexes) == len(set(indexes)) == len(clips) == len(thumbs)):
+        raise InvalidWeiboMedia("LIVE 封面、视频和缩略图必须一一对应")
+    pairs = {}
+    for i, clip, thumb in zip(indexes, clips, thumbs):
+        if not 0 <= i < len(media):
+            raise InvalidWeiboMedia("LIVE 封面位置无效")
+        cover = media[i]
+        if (_media_kind(cover.filename or "", cover.content_type)[1] not in {".jpg",".jpeg",".png",".webp"}
+                or _media_kind(clip.filename or "", clip.content_type)[0] != "video"
+                or thumb.content_type != "image/jpeg"):
+            raise InvalidWeiboMedia("请选择静态封面和对应的 LIVE 视频")
+        pairs[i] = (clip, thumb)
+    return pairs
+
+
+async def save_weibo_upload(upload: UploadFile, account_slug: str, post_id: int, root: Path, max_bytes: int = 50 * 1024 * 1024, *, live=None) -> StoredWeiboMedia:
     filename = upload.filename or ""
     kind, suffix = _media_kind(filename, upload.content_type)
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", account_slug) or post_id < 0:
         raise InvalidWeiboMedia("媒体归属无效")
-    content = await upload.read(max_bytes + 1)
-    if not content:
-        raise InvalidWeiboMedia("媒体文件不能为空")
-    if len(content) > max_bytes:
-        raise InvalidWeiboMedia("单个媒体文件不能超过 50MB")
     folder = "profile" if post_id == 0 else str(post_id)
-    relative_path = PurePosixPath(account_slug) / folder / f"{uuid4().hex}{suffix}"
-    if cloudbase_storage.enabled():
-        cloudbase_storage.upload_bytes("weibo-media/" + relative_path.as_posix(), content, upload.content_type or "application/octet-stream")
-    else:
-        destination = _safe_path(root, relative_path.as_posix())
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(content)
+    stem = uuid4().hex
+    if live:
+        stem = f"live-{stem}-{Path(live[0].filename).suffix.lower()[1:]}"
+    relative_path = PurePosixPath(account_slug) / folder / f"{stem}{suffix}"
+    parts = [(relative_path.as_posix(), upload, max_bytes)]
+    if live:
+        video, thumbnail = live_paths(relative_path.as_posix())
+        parts += [(thumbnail, live[1], 1024 * 1024), (video, live[0], max_bytes)]
+    written = []
+    try:
+        for path, part, limit in parts:
+            content = await part.read(limit + 1)
+            if not content or len(content) > limit:
+                raise InvalidWeiboMedia(f"媒体文件不能为空或超过 {limit // 1048576} MB")
+            if live and path == thumbnail and not content.startswith(b"\xff\xd8\xff"):
+                raise InvalidWeiboMedia("缩略图格式错误")
+            if cloudbase_storage.enabled():
+                cloudbase_storage.upload_bytes("weibo-media/" + path, content, part.content_type)
+            else:
+                destination = _safe_path(root, path)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(content)
+            written.append(path)
+            del content
+    except Exception:
+        for path in written:
+            _delete_one(path, root)
+        raise
     return StoredWeiboMedia(kind=kind, relative_path=relative_path.as_posix(), mime_type=upload.content_type or "application/octet-stream")
 
 
 def delete_weibo_media(relative_path: str, root: Path) -> None:
+    for path in (relative_path, *(live_paths(relative_path) or ())):
+        _delete_one(path, root)
+
+
+def _delete_one(relative_path, root):
     if cloudbase_storage.enabled():
         cloudbase_storage.delete_object("weibo-media/" + relative_path)
         return

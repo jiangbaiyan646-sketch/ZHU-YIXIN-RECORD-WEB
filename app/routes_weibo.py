@@ -6,7 +6,7 @@ from fastapi.templating import Jinja2Templates
 
 from .config import DEFAULT_DB_PATH
 from .weibo_db import get_weibo_account, get_weibo_post, list_weibo_accounts, list_weibo_months, list_weibo_post_media, list_weibo_posts
-from .weibo_storage import public_weibo_media_url
+from .weibo_storage import public_weibo_media_url, live_fields
 
 
 router = APIRouter()
@@ -50,7 +50,7 @@ def _post_payload(post, account_slug: str, media_items: list) -> dict:
         "text_content": post.text_content,
         "detail_url": f"/weibo/{account_slug}?post={post.id}",
         "media": [
-            {"id": item.id, "kind": item.kind, "url": public_weibo_media_url(item.relative_path)}
+            {"id": item.id, "kind": item.kind, "url": public_weibo_media_url(item.relative_path), **live_fields(item.relative_path)}
             for item in media_items
         ],
     }

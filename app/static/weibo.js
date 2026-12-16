@@ -27,6 +27,70 @@ function isCurrentViewRequest(requestId) { return requestId === activeViewReques
 function syncDateHint() { dateField?.classList.toggle("has-value", Boolean(dateInput?.value)); }
 function updateQueryPlaceholder() { if (queryInput) queryInput.placeholder = isMobileNavigation() ? "输入关键词查询" : "搜索微博文案"; }
 
+function liveViewer(panel, cover, item) {
+  const stage = node("div", "live-stage");
+  const button = node("button", "live-toggle", "◎ LIVE  播放");
+  button.type = "button";
+  const status = node("span", "live-status");
+  status.setAttribute("role","status");
+  cover.draggable = false;
+  stage.append(cover, button, status);
+  panel.insertBefore(stage, panel.querySelector(".weibo-media-modal__caption"));
+  let video, timer, start;
+  function cancel() { clearTimeout(timer); start = null; }
+  function reset() {
+    cancel();
+    const old = video;
+    video = null;
+    if (old) {
+      old.pause();
+      old.removeAttribute("src");
+      old.load();
+      old.remove();
+    }
+    cover.style.visibility = "";
+    button.textContent = "◎ LIVE  播放";
+    status.textContent = "";
+  }
+  function play() {
+    if (video) return;
+    const player = video = document.createElement("video");
+    player.playsInline = true;
+    player.controls = true;
+    player.poster = item.url;
+    button.textContent = "■ 返回封面";
+    status.textContent = "加载中…";
+    function fail() {
+      if (video !== player) return;
+      reset();
+      status.textContent = "无法播放，请重试或换用支持此格式的浏览器";
+    }
+    player.onplaying = () => {
+      if (video !== player) return;
+      status.textContent = "";
+      cover.style.visibility = "hidden";
+    };
+    player.onended = () => { if (video === player) reset(); };
+    player.onerror = fail;
+    stage.prepend(player);
+    player.src = item.live_url;
+    player.play().catch(fail);
+  }
+  button.onclick = () => video ? reset() : play();
+  cover.oncontextmenu = event => event.preventDefault();
+  cover.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancel();
+    start = [event.clientX,event.clientY];
+    timer = setTimeout(play,450);
+  };
+  cover.onpointermove = e => {
+    if (start && Math.hypot(e.clientX-start[0],e.clientY-start[1]) > 12) cancel();
+  };
+  for (const type of ["pointerup","pointercancel","pointerleave"]) cover.addEventListener(type,cancel);
+  return reset;
+}
+
 function openMediaModal(item) {
   const modal = node("div", "weibo-media-modal");
   const backdrop = node("button", "weibo-media-modal__backdrop"); backdrop.type = "button"; backdrop.setAttribute("aria-label", "关闭大图预览");
@@ -36,9 +100,12 @@ function openMediaModal(item) {
   preview.src = item.url; if (item.kind === "video") { preview.controls = true; preview.autoplay = true; } else preview.alt = "微博图片大图";
   const caption = node("p", "weibo-media-modal__caption", excerpt(item.post.text_content));
   const link = document.createElement("a"); link.href = item.post.detail_url; link.textContent = "查看完整微博";
-  const dismiss = () => modal.remove(); backdrop.addEventListener("click", dismiss); close.addEventListener("click", dismiss);
+  let stopLive;
+  const dismiss = () => { stopLive?.(); modal.remove(); }; backdrop.addEventListener("click", dismiss); close.addEventListener("click", dismiss);
   modal.addEventListener("keydown", (event) => { if (event.key === "Escape") dismiss(); });
-  panel.append(close, preview, caption, link); modal.append(backdrop, panel); document.body.append(modal); close.focus();
+  panel.append(close, preview, caption, link);
+  if (item.live_url) stopLive = liveViewer(panel, preview, item);
+  modal.append(backdrop, panel); document.body.append(modal); close.focus();
 }
 
 function mediaButton(item, className = "weibo-media-button") {
@@ -51,6 +118,7 @@ function mediaButton(item, className = "weibo-media-button") {
     if (item.thumbnail) image.addEventListener("error", () => { image.src = item.url; }, {once: true});
     image.src = item.thumbnail || item.url;
     button.append(image);
+    if (item.live_url) button.append(node("span","live-badge","◎ LIVE"));
   }
   return button;
 }

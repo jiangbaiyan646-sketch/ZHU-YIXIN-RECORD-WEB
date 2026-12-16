@@ -16,7 +16,7 @@ def enabled():
 def client():
     from qcloud_cos import CosConfig, CosS3Client
     return CosS3Client(CosConfig(Region="ap-shanghai", Scheme="https",
-        SecretId=os.environ["COS_SECRET_ID"], SecretKey=os.environ["COS_SECRET_KEY"],
+        SecretId=os.environ["COS_SECRET_ID"].strip(), SecretKey=os.environ["COS_SECRET_KEY"].strip(),
         Token=os.getenv("COS_SESSION_TOKEN"), Timeout=30))
 
 

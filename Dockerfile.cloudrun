@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+
+ENV PUBLIC_ARCHIVE=1 MEDIA_BACKEND=cos
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY pyproject.toml ./
+COPY app ./app
+RUN pip install --no-cache-dir .
+
+COPY cloudrun_bootstrap.py ./bootstrap.py
+CMD ["python", "bootstrap.py"]

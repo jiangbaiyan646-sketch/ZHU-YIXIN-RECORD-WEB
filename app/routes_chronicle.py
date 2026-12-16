@@ -26,8 +26,9 @@ def _event(event_date: str, title: str, description: str) -> ChronicleEvent:
     except ValueError as exc: raise HTTPException(422, "日期必须是 YYYY-MM-DD") from exc
     if not title.strip(): raise HTTPException(422, "标题不能为空")
     return ChronicleEvent(None, normalized, title.strip(), description.strip())
-def _album_payload(album):
-    images = list_album_images(_db_path(), album.id)
+def _album_payload(album, images=None):
+    if images is None:
+        images = list_album_images(_db_path(), album.id)
     return {"id":album.id,"title":album.title,"month":album.archive_month,"cover_image_id":album.cover_image_id,"images":[{"id":i.id,"url":"/chronicle-media/"+i.relative_path,"sort_order":i.sort_order} for i in images]}
 
 
@@ -46,7 +47,10 @@ def chronicle_events():
     return [{"id": event.id, "date": event.event_date, "title": event.title, "description": event.description} for event in list_public_events(_db_path())]
 
 @router.get("/api/chronicle/albums")
-def chronicle_albums(): return [_album_payload(album) for album in list_public_albums(_db_path())]
+def chronicle_albums():
+    albums = list_public_albums(_db_path())
+    images = public_album_images(_db_path())
+    return [_album_payload(album, images.get(album.id, [])) for album in albums]
 
 @router.get("/api/chronicle/albums/{album_id}")
 def chronicle_album(album_id: int):

@@ -3,7 +3,7 @@
     <path id="hanging-pet-rope-path" d="M92 0 Q92 86 92 172"></path>
   </svg>
   <button id="hanging-pet-button" class="hanging-pet__button" type="button" aria-label="点击小猪打招呼，长按打开音乐">
-    <img id="hanging-pet-image" src="{{ url_for('static', path='pet/idle.png') }}" alt="" draggable="false">
+    <img id="hanging-pet-image" src="/static/pet/idle.png" alt="" draggable="false">
   </button>
   <div id="hanging-pet-popover" class="hanging-pet__popover" role="dialog" aria-label="小猪音乐" hidden>
     <p id="hanging-pet-music-status" aria-live="polite">点一下随机播放音乐</p>
@@ -11,6 +11,6 @@
   </div>
   <audio id="hanging-pet-audio" preload="none"></audio>
 </aside>
-<link rel="stylesheet" href="{{ url_for('static', path='hanging_pet.css') }}?v=20261113-3">
-<script src="{{ url_for('static', path='pet/music/playlist.js') }}?v=20261113-3"></script>
-<script src="{{ url_for('static', path='hanging_pet.js') }}?v=20261113-3"></script>
+<link rel="stylesheet" href="/static/hanging_pet.css?v=20261113-3">
+<script src="/static/pet/music/playlist.js?v=20261113-3"></script>
+<script src="/static/hanging_pet.js?v=20261211-1"></script>

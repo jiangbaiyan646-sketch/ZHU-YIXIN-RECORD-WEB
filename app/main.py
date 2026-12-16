@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
@@ -23,6 +23,7 @@ from .routes_quiz import DB_PATH as QUIZ_DB_PATH
 from .routes_admin_quiz import router as admin_quiz_router
 from .routes_admin_quiz import MEDIA_ROOT as QUIZ_MEDIA_ROOT
 from .quiz_db import init_quiz_db
+from . import cloudbase_storage
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -32,14 +33,33 @@ init_quiz_db(QUIZ_DB_PATH)
 
 session_secret, session_https_only = get_session_settings()
 app = FastAPI(title="朱怡欣舞台合集")
+if os.getenv("PUBLIC_ARCHIVE") == "1":
+    from .public_archive import ArchiveMiddleware
+    from . import private_cos
+    if not private_cos.enabled() or not os.getenv("CLOUDBASE_ENV_ID"):
+        raise RuntimeError("公开归档需配置独立 COS 和 CloudBase 环境")
+    app.add_middleware(ArchiveMiddleware, root=PROJECT_ROOT / "public_export")
 app.add_middleware(SessionMiddleware, secret_key=session_secret, https_only=session_https_only)
 app.mount("/static", StaticFiles(directory=PROJECT_ROOT / "static"), name="static")
-QUIZ_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=QUIZ_MEDIA_ROOT), name="quiz-media")
-WEIBO_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
-app.mount("/weibo-media", StaticFiles(directory=WEIBO_MEDIA_ROOT), name="weibo-media")
-CHRONICLE_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
-app.mount("/chronicle-media", StaticFiles(directory=CHRONICLE_MEDIA_ROOT), name="chronicle-media")
+if cloudbase_storage.enabled():
+    @app.get("/uploads/{relative_path:path}")
+    def cloud_quiz_media(relative_path: str):
+        return RedirectResponse(cloudbase_storage.object_url("quiz-media/" + relative_path), status_code=302)
+
+    @app.get("/weibo-media/{relative_path:path}")
+    def cloud_weibo_media(relative_path: str):
+        return RedirectResponse(cloudbase_storage.object_url("weibo-media/" + relative_path), status_code=302)
+
+    @app.get("/chronicle-media/{relative_path:path}")
+    def cloud_chronicle_media(relative_path: str):
+        return RedirectResponse(cloudbase_storage.object_url("chronicle-media/" + relative_path), status_code=302)
+else:
+    QUIZ_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=QUIZ_MEDIA_ROOT), name="quiz-media")
+    WEIBO_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+    app.mount("/weibo-media", StaticFiles(directory=WEIBO_MEDIA_ROOT), name="weibo-media")
+    CHRONICLE_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+    app.mount("/chronicle-media", StaticFiles(directory=CHRONICLE_MEDIA_ROOT), name="chronicle-media")
 templates = Jinja2Templates(directory=PROJECT_ROOT / "templates")
 app.include_router(admin_router)
 app.include_router(admin_quiz_router)
@@ -47,6 +67,11 @@ app.include_router(admin_weibo_router)
 app.include_router(weibo_router)
 app.include_router(chronicle_router)
 app.include_router(quiz_router)
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
 
 
 @app.get("/", response_class=HTMLResponse)

@@ -44,7 +44,14 @@ function openMediaModal(item) {
 function mediaButton(item, className = "weibo-media-button") {
   const button = node("button", className); button.type = "button"; button.addEventListener("click", () => openMediaModal(item));
   if (item.kind === "video") { const video = document.createElement("video"); video.src = item.url; video.preload = "metadata"; video.muted = true; const play = node("span", "video-play", "▶"); button.append(video, play); }
-  else { const image = document.createElement("img"); image.src = item.url; image.loading = "lazy"; image.alt = "微博图片"; button.append(image); }
+  else {
+    const image = document.createElement("img");
+    image.loading = "lazy";
+    image.alt = "微博图片";
+    if (item.thumbnail) image.addEventListener("error", () => { image.src = item.url; }, {once: true});
+    image.src = item.thumbnail || item.url;
+    button.append(image);
+  }
   return button;
 }
 
@@ -296,6 +303,7 @@ async function loadDirectory() {
 }
 
 form?.addEventListener("submit", (event) => { event.preventDefault(); leaveFocusedState(); loadPosts({ scrollToStart: true }); closeMobileNavigation(); });
+dateInput?.addEventListener("input", syncDateHint);
 dateInput?.addEventListener("change", () => { syncDateHint(); if (dateInput.value) queryInput.value = ""; });
 queryInput?.addEventListener("input", () => { if (queryInput.value.trim()) { dateInput.value = ""; syncDateHint(); } });
 document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => {

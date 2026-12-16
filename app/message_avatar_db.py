@@ -1,4 +1,5 @@
 from datetime import datetime
+import os
 
 from .db import get_connection
 from .message_avatar_models import MessageAvatarRule
@@ -9,6 +10,8 @@ class AvatarRuleConflict(ValueError):
 
 
 def init_message_avatar_db(db_path: str) -> None:
+    if os.getenv("CLOUDBASE_ENV_ID"):
+        return
     with get_connection(db_path) as connection:
         connection.execute(
             """

@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
+import os
+from . import workbooks
 import re
 from urllib.parse import urlparse
 
@@ -181,6 +183,11 @@ def import_workbook(path: str, db_path: str) -> ImportReport:
 
     init_db(db_path)
     with get_connection(db_path) as connection:
+        values = [(r.event_date, r.team, r.show_name, r.song_name, r.notes, r.primary_url) for r in rows]
+        if os.getenv("CLOUDBASE_ENV_ID"):
+            workbooks.replace_cloud(connection, Path(path), values)
+            return ImportReport(len(rows), parsed.skipped_blank_rows, [])
+        workbooks.rotate_local(connection, Path(path))
         connection.execute("DELETE FROM stage_records")
         connection.executemany(
             """
@@ -188,7 +195,6 @@ def import_workbook(path: str, db_path: str) -> ImportReport:
                 (event_date, team, show_name, song_name, notes, primary_url, display_order)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            [(row.event_date, row.team, row.show_name, row.song_name, row.notes, row.primary_url, order)
-             for order, row in enumerate(rows, start=1)],
+            [(*row, order) for order, row in enumerate(values, start=1)],
         )
     return ImportReport(len(rows), parsed.skipped_blank_rows, [])

@@ -157,7 +157,17 @@ def import_jsonl(
         imported_at=datetime.now(timezone.utc).isoformat(),
         message_count=len(messages),
     )
+    from . import private_cos
+    if messages and private_cos.enabled():
+        try:
+            private_cos.backup("messages", ".jsonl", Path(path).read_bytes())
+        except Exception:
+            error = ImportErrorItem(0, "消息文件备份失败，未写入数据库。")
+            return MessageImportReport(0, 0, 0, skipped_non_member_count, 0, skipped_blank_lines, [error])
     merged = merge_message_archive(db_path, archive, messages, media)
+    if private_cos.enabled():
+        from .yaya_cos import cache_import
+        cache_import(m.sender_avatar_url for m in messages)
     return MessageImportReport(
         merged.added_count,
         merged.updated_count,

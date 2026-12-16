@@ -72,8 +72,8 @@ def test_stage_mobile_layout_has_compact_left_aligned_show_titles_and_right_note
 def test_stage_page_versions_changed_css_and_script_assets():
     page = (ROOT / "app" / "templates" / "index.html").read_text(encoding="utf-8")
 
-    assert "path='style.css') }}?v=20261202-2" in page
-    assert "path='app.js') }}?v=20261202-2" in page
+    assert "/static/style.css?v=20261202-2" in page
+    assert "/static/app.js?v=20261202-2" in page
 
 
 def test_stage_page_includes_bilibili_player_controls_before_archive_script():

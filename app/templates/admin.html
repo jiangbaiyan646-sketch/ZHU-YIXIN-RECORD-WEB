@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>管理员后台</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <main class="page-shell">
@@ -27,8 +27,10 @@
         <button class="primary-button" type="submit">上传并导入</button>
       </form>
       <div id="import-report" class="import-report" aria-live="polite"></div>
+      <p>完整总表导入成功后可下载原件。第二次成功导入后才有上一版。</p>
+      <p><a href="/admin/workbooks/current">下载当前版</a> · <a href="/admin/workbooks/previous">下载上一版</a></p>
       <h2>导入大房间消息 JSONL</h2>
-      <p>支持完整的大房间消息记录，导入成功后会替换当前大房间消息归档。</p>
+      <p>导入时合并消息，跳过已有记录，并更新牙牙消息。</p>
       <form id="message-import-form" method="post" action="/admin/message-import" enctype="multipart/form-data">
         <input type="file" name="file" accept=".jsonl" required>
         <button class="primary-button" type="submit">上传消息文件</button>
@@ -54,6 +56,6 @@
       <div id="admin-records"></div>
     </section>
   </main>
-  <script src="{{ url_for('static', path='admin.js') }}?v=20261123-bilibili-1"></script>
+  <script src="/static/admin.js?v=20261216-workbooks"></script>
 </body>
 </html>

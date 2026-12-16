@@ -1,4 +1,5 @@
 .env
+app/public_export/
 .venv/
 __pycache__/
 *.py[cod]
@@ -9,5 +10,8 @@ data/
 build/
 dist/
 exports/
+deploy/cloudbase-run*/
 *.log
 .superpowers/
+tools/cloudbase-cli/node_modules/
+tools/cos-transfer/node_modules/

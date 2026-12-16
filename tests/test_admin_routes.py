@@ -67,7 +67,9 @@ def test_admin_page_exposes_record_management_controls(client):
     assert response.status_code == 200
     assert 'name="song_name"' in response.text
     assert "admin-search" in response.text
-    assert "/static/admin.js?v=20261123-bilibili-1" in response.text
+    assert "/static/admin.js?v=20261216-workbooks" in response.text
+    assert "/admin/workbooks/current" in response.text
+    assert "/admin/workbooks/previous" in response.text
 
 
 def test_admin_explains_how_to_enter_bilibili_parts(client):

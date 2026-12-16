@@ -97,9 +97,11 @@ test("weibo profile removes the archive eyebrow and supplies a visible mobile da
   assert.doesNotMatch(template, /WEIBO ARCHIVE/);
   assert.match(template, /class="weibo-date-field"/);
   assert.match(template, /年\/月\/日/);
+  assert.doesNotMatch(stylesheet, /yyyy\/mm\/dd|:focus-within \.weibo-date-hint/);
   assert.match(script, /function updateQueryPlaceholder\(\)/);
   assert.match(script, /\? "输入关键词查询" : "搜索微博文案"/);
-  assert.match(stylesheet, /\.weibo-profile__identity \{ transform: translateY\(34px\); \}/);
+  assert.match(stylesheet, /\.weibo-profile__identity \{ display: grid; gap: 10px; padding-top: 10px;/);
+  assert.match(stylesheet, /\.weibo-profile__identity p \{ margin: 0;/);
 });
 
 test("wide screens reveal the outer navigation rail only after the profile header leaves view", () => {

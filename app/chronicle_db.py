@@ -64,6 +64,20 @@ def list_public_albums(db_path: str) -> list[ChronicleAlbum]:
     return [ChronicleAlbum(**dict(row)) for row in rows]
 
 
+def public_album_images(db_path: str):
+    with get_connection(db_path) as connection:
+        rows = connection.execute("""
+            SELECT i.id,i.album_id,i.relative_path,i.mime_type,i.sort_order
+            FROM chronicle_images i JOIN chronicle_albums a ON a.id=i.album_id
+            JOIN chronicle_images cover ON cover.id=a.cover_image_id
+            ORDER BY i.album_id,i.sort_order,i.id
+        """).fetchall()
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row["album_id"], []).append(ChronicleImage(**dict(row)))
+    return grouped
+
+
 def list_album_images(db_path: str, album_id: int) -> list[ChronicleImage]:
     with get_connection(db_path) as connection:
         rows = connection.execute("SELECT id,album_id,relative_path,mime_type,sort_order FROM chronicle_images WHERE album_id=? ORDER BY sort_order,id", (album_id,)).fetchall()

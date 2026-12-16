@@ -71,10 +71,24 @@ addForm.addEventListener("submit", async (event) => {
 importForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   importReport.textContent = "正在导入……";
-  const response = await fetch(importForm.action, { method: "POST", body: new FormData(importForm) });
-  const report = await response.json();
-  importReport.textContent = response.ok ? `导入成功：${report.imported_count} 条，跳过空行 ${report.skipped_blank_rows} 行。` : `导入失败：${(report.errors || ["未知错误"]).join("；")}`;
-  if (response.ok) await refresh();
+  const button = importForm.querySelector("button");
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const response = await fetch(importForm.action, { method: "POST", body: new FormData(importForm) });
+    const report = await response.json();
+    if (!response.ok) {
+      importReport.textContent = report.errors?.join("。") || report.detail || "请核对导入状态。";
+      return;
+    }
+    importReport.textContent = `已覆盖全部舞台记录，共 ${report.imported_count} 条，跳过空行 ${report.skipped_blank_rows} 行。原件已保存。`;
+    importForm.reset();
+    await refresh().catch(() => { importReport.textContent += "请刷新页面查看。"; });
+  } catch {
+    importReport.textContent = "未收到导入结果，请先核对当前版，避免重复上传。";
+  } finally {
+    button.disabled = false;
+  }
 });
 messageImportForm.addEventListener("submit", async (event) => {
   event.preventDefault();

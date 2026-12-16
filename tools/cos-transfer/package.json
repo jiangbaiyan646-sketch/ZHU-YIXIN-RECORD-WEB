@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@cloudbase/toolbox": "0.10.0",
+    "cos-nodejs-sdk-v5": "3.0.0"
+  }
+}
